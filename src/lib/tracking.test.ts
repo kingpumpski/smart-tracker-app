@@ -10,9 +10,9 @@ describe("normalizeRegularTracking", () => {
   });
 
   it("uses the last seven digits when the six-digit suffix begins with zero", () => {
-    expect(normalizeRegularTracking("ABC-123450123")).toMatchObject({
+    expect(normalizeRegularTracking("ABC-9012345")).toMatchObject({
       ok: true,
-      suffix: "450123",
+      suffix: "9012345",
     });
   });
 
@@ -54,9 +54,9 @@ describe("normalizeRepackingPhone", () => {
   });
 
   it("accepts a valid nine-digit suffix beginning with zero", () => {
-    expect(normalizeRepackingPhone("+233 20 012 3456")).toMatchObject({
+    expect(normalizeRepackingPhone("+233 00 012 3456")).toMatchObject({
       ok: true,
-      suffix: "200123456",
+      suffix: "000123456",
     });
   });
 
