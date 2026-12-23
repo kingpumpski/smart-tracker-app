@@ -37,7 +37,7 @@ The six-phase project specification requires each phase's acceptance criteria to
 
 ## Verification status
 
-The repository has not yet been run in a healthy local Supabase environment during this work. No claim is made that the new migration, TypeScript build, unit tests, RLS behavior or database functions have passed runtime verification.
+GitHub Actions run #2 passed on commit `13ecf7ddcdee24898f3a62709cc8fa72fa904f55`: dependency installation, ESLint, unit tests and production build all completed successfully. The repository has not yet been run in a healthy local Supabase environment during this work. No claim is made that the new migration, RLS behavior or database functions have passed database runtime verification.
 
 Required before merging:
 
