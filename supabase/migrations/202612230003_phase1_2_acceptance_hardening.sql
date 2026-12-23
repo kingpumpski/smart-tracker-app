@@ -204,3 +204,27 @@ $$;
 
 revoke all on function public.search_repacking_requests(text) from public;
 grant execute on function public.search_repacking_requests(text) to authenticated;
+
+
+-- A customer may edit contact/profile fields but must not self-reactivate or
+-- otherwise alter the administrative account state.
+create or replace function public.protect_profile_security_fields()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  if auth.uid() = old.id
+     and not public.has_permission('customers.manage') then
+    new.id := old.id;
+    new.is_active := old.is_active;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_profile_security_fields on public.profiles;
+create trigger protect_profile_security_fields
+before update on public.profiles
+for each row execute function public.protect_profile_security_fields();
