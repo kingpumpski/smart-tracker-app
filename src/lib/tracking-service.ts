@@ -20,8 +20,7 @@ export async function searchRegularTracking(rawTrackingNumber: string) {
     result_count: data?.length ?? 0,
   });
 
-  return { ...normalized, results: data ?? [] };
-}
+  return { ...normalized, results: (data ?? []).map((item: { request_id: string; reference: string; full_tracking_number: string; request_status: string; payment_status: string | null; item_description: string; quantity: number }) => ({\n    id: item.request_id,\n    internal_reference: item.reference,\n    tracking_number: item.full_tracking_number,\n    status: item.request_status,\n    payment_status: item.payment_status ?? "not assessed",\n    description: item.item_description,\n    quantity: item.quantity,\n  })) };\n}
 
 export async function searchRepackingTracking(rawPhoneNumber: string) {
   const normalized = normalizeRepackingPhone(rawPhoneNumber);
