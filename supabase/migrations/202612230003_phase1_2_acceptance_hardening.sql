@@ -157,3 +157,50 @@ $$;
 
 revoke all on function public.search_repacking_tracking(text) from public;
 grant execute on function public.search_repacking_tracking(text) to authenticated;
+
+
+-- Search repacking requests rather than only tracking_items. Requests can exist
+-- before a warehouse has registered the physical package.
+create or replace function public.search_repacking_requests(p_phone_suffix text)
+returns table (
+  request_id uuid,
+  reference text,
+  full_tracking_number text,
+  item_description text,
+  quantity integer,
+  request_status text,
+  tracking_item_id uuid,
+  tracking_status text,
+  payment_status text,
+  container_id uuid
+)
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select
+    rr.id,
+    rr.reference,
+    rr.full_tracking_number,
+    rr.item_description,
+    rr.quantity,
+    rr.status,
+    ti.id,
+    ti.status,
+    ti.payment_status,
+    ti.container_id
+  from public.repacking_requests rr
+  left join public.tracking_items ti
+    on ti.id = rr.tracking_item_id
+   and ti.customer_id = auth.uid()
+  where auth.uid() is not null
+    and rr.customer_id = auth.uid()
+    and rr.status in ('pending', 'received', 'repacked', 'shipped')
+    and p_phone_suffix ~ '^[0-9]{9}$'
+    and rtrim(rr.repacking_phone_suffix::text) = p_phone_suffix
+  order by rr.created_at desc;
+$$;
+
+revoke all on function public.search_repacking_requests(text) from public;
+grant execute on function public.search_repacking_requests(text) to authenticated;
