@@ -56,19 +56,9 @@ join public.permissions p on p.key = any (array['payments.manage','refunds.appro
 where r.name = 'Finance Officer'
 on conflict do nothing;
 
-insert into public.role_permissions (role_id, permission_id)
-select r.id, p.id
-from public.roles r
-join public.permissions p on p.key = any (array['warehouses.manage','packages.manage','repacking.manage','containers.manage'])
-where r.name = 'Warehouse Manager'
-on conflict do nothing;
-
-insert into public.role_permissions (role_id, permission_id)
-select r.id, p.id
-from public.roles r
-join public.permissions p on p.key = any (array['packages.manage','repacking.manage'])
-where r.name = 'Warehouse Staff'
-on conflict do nothing;
+-- Warehouse Manager and Warehouse Staff receive no global warehouse/package
+-- permissions here. Their grants must be introduced with warehouse-membership-
+-- scoped RLS policies so one facility cannot manage another facility's stock.
 
 insert into public.role_permissions (role_id, permission_id)
 select r.id, p.id
@@ -87,7 +77,7 @@ on conflict do nothing;
 insert into public.role_permissions (role_id, permission_id)
 select r.id, p.id
 from public.roles r
-join public.permissions p on p.key = any (array['deliveries.manage','packages.manage'])
+join public.permissions p on p.key = 'deliveries.manage'
 where r.name = 'Delivery Officer'
 on conflict do nothing;
 
