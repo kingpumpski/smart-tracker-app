@@ -13,14 +13,17 @@ export async function searchRegularTracking(rawTrackingNumber: string) {
   if (error) throw error;
 
   const { data: auth } = await supabase.auth.getUser();
-  await supabase.from("tracking_search_history").insert({
-    customer_id: auth.user?.id,
-    search_type: "regular",
-    suffix: normalized.suffix,
-    result_count: data?.length ?? 0,
-  });
+  if (auth.user) {
+    await supabase.from("tracking_search_history").insert({
+      customer_id: auth.user.id,
+      search_type: "regular",
+      suffix: normalized.suffix,
+      result_count: data?.length ?? 0,
+    });
+  }
 
-  return { ...normalized, results: (data ?? []).map((item: { request_id: string; reference: string; full_tracking_number: string; request_status: string; payment_status: string | null; item_description: string; quantity: number }) => ({\n    id: item.request_id,\n    internal_reference: item.reference,\n    tracking_number: item.full_tracking_number,\n    status: item.request_status,\n    payment_status: item.payment_status ?? "not assessed",\n    description: item.item_description,\n    quantity: item.quantity,\n  })) };\n}
+  return { ...normalized, results: data ?? [] };
+}
 
 export async function searchRepackingTracking(rawPhoneNumber: string) {
   const normalized = normalizeRepackingPhone(rawPhoneNumber);
@@ -34,12 +37,33 @@ export async function searchRepackingTracking(rawPhoneNumber: string) {
   if (error) throw error;
 
   const { data: auth } = await supabase.auth.getUser();
-  await supabase.from("tracking_search_history").insert({
-    customer_id: auth.user?.id,
-    search_type: "repacking",
-    suffix: normalized.suffix,
-    result_count: data?.length ?? 0,
-  });
+  if (auth.user) {
+    await supabase.from("tracking_search_history").insert({
+      customer_id: auth.user.id,
+      search_type: "repacking",
+      suffix: normalized.suffix,
+      result_count: data?.length ?? 0,
+    });
+  }
 
-  return { ...normalized, results: data ?? [] };
+  return {
+    ...normalized,
+    results: (data ?? []).map((item: {
+      request_id: string;
+      reference: string;
+      full_tracking_number: string;
+      request_status: string;
+      payment_status: string | null;
+      item_description: string;
+      quantity: number;
+    }) => ({
+      id: item.request_id,
+      internal_reference: item.reference,
+      tracking_number: item.full_tracking_number,
+      status: item.request_status,
+      payment_status: item.payment_status ?? "not assessed",
+      description: item.item_description,
+      quantity: item.quantity,
+    })),
+  };
 }
