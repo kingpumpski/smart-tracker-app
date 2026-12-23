@@ -28,7 +28,7 @@ export async function searchRepackingTracking(rawPhoneNumber: string) {
   if (!normalized.ok) return normalized;
 
   const supabase = createClient();
-  const { data, error } = await supabase.rpc("search_repacking_tracking", {
+  const { data, error } = await supabase.rpc("search_repacking_requests", {
     p_phone_suffix: normalized.suffix,
   });
 
