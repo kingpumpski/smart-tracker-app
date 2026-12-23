@@ -25,7 +25,7 @@ The six-phase project specification requires each phase's acceptance criteria to
 ## Changes made on this branch
 
 - Added migration `202612230003_phase1_2_acceptance_hardening.sql`.
-- Added explicit role-permission mappings for the defined staff roles.
+- Added explicit role-permission mappings for globally scoped staff roles. Warehouse Manager and Warehouse Staff intentionally receive no global package/warehouse permissions until warehouse-membership-scoped RLS is implemented.
 - Assigned newly registered accounts the Customer role only; staff elevation remains a separately authorized administrative action.
 - Added authenticated read policies for role/permission catalogs and active warehouse locations.
 - Added a profile trigger preventing customers from changing their own account activation state.
@@ -58,7 +58,7 @@ Required before merging:
 - Repacking requests need a customer-facing create/manage workflow and warehouse lifecycle event history.
 - Container search/selection and detailed shipment event timelines need further UI work.
 - Customer dashboard layout, notifications and shared navigation remain incomplete.
-- Warehouse and container staff operations are not yet implemented.
+- Warehouse and container staff operations and warehouse-membership-scoped authorization are not yet implemented; warehouse roles are deliberately fail-closed rather than receiving cross-warehouse permissions.
 - The reference app's business workflows still need manual verification.
 
 ## Phase gate
