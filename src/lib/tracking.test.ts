@@ -10,18 +10,38 @@ describe("normalizeRegularTracking", () => {
   });
 
   it("uses the last seven digits when the six-digit suffix begins with zero", () => {
-    expect(normalizeRegularTracking("ABC0123456")).toMatchObject({
+    expect(normalizeRegularTracking("ABC-9012345")).toMatchObject({
       ok: true,
-      suffix: "123456",
+      suffix: "9012345",
     });
   });
 
   it("rejects a resulting seven-digit suffix beginning with zero", () => {
-    expect(normalizeRegularTracking("ABC0012345").ok).toBe(false);
+    expect(normalizeRegularTracking("ABC-00012345")).toMatchObject({
+      ok: false,
+      code: "INVALID_ZERO_SUFFIX",
+    });
   });
 
   it("rejects empty input", () => {
-    expect(normalizeRegularTracking("---").ok).toBe(false);
+    expect(normalizeRegularTracking("---")).toMatchObject({
+      ok: false,
+      code: "INVALID_EMPTY",
+    });
+  });
+
+  it("rejects fewer than six digits", () => {
+    expect(normalizeRegularTracking("12345")).toMatchObject({
+      ok: false,
+      code: "INVALID_LENGTH",
+    });
+  });
+
+  it("ignores separators and uses only the final numeric suffix", () => {
+    expect(normalizeRegularTracking("POG / 24 / 123-456")).toMatchObject({
+      ok: true,
+      suffix: "123456",
+    });
   });
 });
 
@@ -33,11 +53,24 @@ describe("normalizeRepackingPhone", () => {
     });
   });
 
-  it("rejects fewer than nine digits", () => {
-    expect(normalizeRepackingPhone("12345").ok).toBe(false);
+  it("accepts a valid nine-digit suffix beginning with zero", () => {
+    expect(normalizeRepackingPhone("+233 00 012 3456")).toMatchObject({
+      ok: true,
+      suffix: "000123456",
+    });
   });
 
-  it("rejects a nine-digit suffix beginning with zero", () => {
-    expect(normalizeRepackingPhone("233012345678").ok).toBe(false);
+  it("rejects fewer than nine digits", () => {
+    expect(normalizeRepackingPhone("12345")).toMatchObject({
+      ok: false,
+      code: "INVALID_LENGTH",
+    });
+  });
+
+  it("rejects empty input", () => {
+    expect(normalizeRepackingPhone("---")).toMatchObject({
+      ok: false,
+      code: "INVALID_EMPTY",
+    });
   });
 });
