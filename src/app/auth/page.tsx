@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Box, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function AuthPage() {
@@ -11,12 +13,20 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") === "register") {
+      setMode("register");
+    }
+  }, []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    setIsSuccess(false);
 
     try {
       const supabase = createClient();
@@ -31,7 +41,8 @@ export default function AuthPage() {
           options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
         });
         if (error) throw error;
-        setMessage("Check your email to verify your account.");
+        setIsSuccess(true);
+        setMessage("Your account is almost ready. Check your email for a verification link.");
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Authentication could not be completed.");
@@ -41,97 +52,81 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="grid min-h-screen bg-[#f8fafc] lg:grid-cols-[1fr_480px]">
-      <section className="hidden bg-[#0b1f3a] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-full border border-amber-400 text-lg font-black text-amber-400">POG</div>
-          <div>
-            <p className="font-bold tracking-[0.16em]">P.O.G LOGISTICS</p>
-            <p className="text-sm text-slate-300">Quality is Our Hallmark</p>
-          </div>
+    <main className="auth-page">
+      <section className="auth-visual">
+        <Link className="brand-lockup" href="/">
+          <span className="brand-symbol"><Box size={21} /></span>
+          <span className="brand-copy"><strong>P.O.G LOGISTICS</strong><span>Quality is our hallmark</span></span>
+        </Link>
+        <div className="auth-story">
+          <span className="eyebrow eyebrow-light"><span className="eyebrow-dot" /> YOUR SHIPMENTS, IN SAFE HANDS</span>
+          <h1>Every package has a story.</h1>
+          <p>Sign in to follow yours — from its first warehouse scan to the moment it arrives.</p>
         </div>
-        <div className="max-w-xl">
-          <p className="text-sm font-bold uppercase tracking-[0.22em] text-cyan-300">Smart Tracker</p>
-          <h1 className="mt-4 text-5xl font-black leading-tight">Every shipment. One clear journey.</h1>
-        </div>
-        <p className="text-sm text-slate-400">Secure customer and authorized staff access</p>
+        <div className="auth-visual-footer"><ShieldCheck size={16} /> Private, account-based shipment tracking</div>
       </section>
 
-      <section className="flex items-center justify-center px-5 py-10">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-center lg:text-left">
-            <p className="text-sm font-bold text-[#1d4ed8]">P.O.G SMART TRACKER</p>
-            <h2 className="mt-2 text-3xl font-black text-[#0b1f3a]">
-              {mode === "login" ? "Welcome back" : "Create your account"}
-            </h2>
+      <section className="auth-panel">
+        <div className="auth-form-wrap">
+          <Link className="auth-back" href="/"><ArrowLeft size={14} /> Back to P.O.G Logistics</Link>
+          <div className="auth-heading">
+            <span className="eyebrow"><span className="eyebrow-dot" /> P.O.G SMART TRACKER</span>
+            <h2>{mode === "login" ? "Welcome back" : "Your journey starts here"}</h2>
+            <p>{mode === "login" ? "Sign in to check on your shipments." : "Create an account to keep your shipments close."}</p>
           </div>
 
-          <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" aria-label="Authentication mode">
-            <button
-              type="button"
-              onClick={() => setMode("login")}
-              className={`rounded-lg px-4 py-2.5 text-sm font-bold ${mode === "login" ? "bg-white text-[#0b1f3a] shadow" : "text-slate-500"}`}
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("register")}
-              className={`rounded-lg px-4 py-2.5 text-sm font-bold ${mode === "register" ? "bg-white text-[#0b1f3a] shadow" : "text-slate-500"}`}
-            >
-              Register
-            </button>
+          <div aria-label="Authentication mode" className="auth-mode-switch" role="group">
+            <button aria-pressed={mode === "login"} onClick={() => { setMode("login"); setMessage(""); }} type="button">Sign in</button>
+            <button aria-pressed={mode === "register"} onClick={() => { setMode("register"); setMessage(""); }} type="button">Create account</button>
           </div>
 
-          <form onSubmit={submit} className="space-y-5">
-            <div>
-              <label htmlFor="email" className="mb-2 block text-sm font-bold text-slate-700">Email address</label>
+          <form className="auth-form" onSubmit={submit}>
+            <div className="field-group">
+              <label htmlFor="email">Email address</label>
               <input
+                autoComplete="email"
                 id="email"
                 name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-[#0b1f3a] shadow-sm"
+                placeholder="you@example.com"
+                required
+                type="email"
+                value={email}
               />
             </div>
-            <div>
-              <label htmlFor="password" className="mb-2 block text-sm font-bold text-slate-700">Password</label>
-              <div className="relative">
+            <div className="field-group">
+              <label htmlFor="password">Password</label>
+              <div className="password-input">
                 <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  required
+                  id="password"
                   minLength={8}
-                  value={password}
+                  name="password"
                   onChange={(event) => setPassword(event.target.value)}
-                  className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-20 text-[#0b1f3a] shadow-sm"
+                  placeholder="At least 8 characters"
+                  required
+                  type={showPassword ? "text" : "password"}
+                  value={password}
                 />
                 <button
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[#1d4ed8]"
                   aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="password-toggle"
+                  onClick={() => setShowPassword((value) => !value)}
+                  type="button"
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
-            {message && (
-              <p role="alert" className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900">{message}</p>
-            )}
-            <button
-              type="submit"
-              disabled={busy}
-              className="min-h-12 w-full rounded-xl bg-[#1d4ed8] px-5 font-bold text-white shadow-lg transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {busy ? "Please wait..." : mode === "login" ? "Login" : "Create account"}
+            {message && <p className={`auth-message${isSuccess ? " auth-message-success" : ""}`} role={isSuccess ? "status" : "alert"}>{message}</p>}
+            <button className="button auth-submit" disabled={busy} type="submit">
+              {busy ? "Please wait..." : mode === "login" ? "Sign in to your account" : "Create my account"}
+              {!busy && <ArrowRight size={16} />}
             </button>
           </form>
+          <p className="auth-terms">
+            Your account is for your shipment details only. Need help? Contact the P.O.G Logistics team.
+          </p>
         </div>
       </section>
     </main>

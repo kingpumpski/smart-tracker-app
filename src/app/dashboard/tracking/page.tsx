@@ -1,12 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { searchRegularTracking, searchRepackingTracking } from "@/lib/tracking-service";
+import { ArrowRight, Clock3, Info, MapPin, PackageSearch, Search } from "lucide-react";
+import {
+  searchRegularTracking,
+  searchRepackingTracking,
+  type TrackingResult,
+} from "@/lib/tracking-service";
 
 type SearchState = {
   message?: string;
-  results?: Array<{ id: string; internal_reference: string; tracking_number: string; status: string; payment_status: string }>;
+  error?: boolean;
+  results?: TrackingResult[];
 };
+
+function readableStatus(status: string) {
+  return status.replaceAll("_", " ");
+}
+
+function eventDate(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
 
 export default function TrackingPage() {
   const [searchType, setSearchType] = useState<"regular" | "repacking">("regular");
@@ -20,21 +40,21 @@ export default function TrackingPage() {
     setState({});
 
     try {
-      const outcome =
-        searchType === "regular"
-          ? await searchRegularTracking(query)
-          : await searchRepackingTracking(query);
+      const outcome = searchType === "regular"
+        ? await searchRegularTracking(query)
+        : await searchRepackingTracking(query);
 
       if (!outcome.ok) {
-        setState({ message: outcome.message });
-      } else if ("results" in outcome && outcome.results.length === 0) {
-        setState({ message: "No eligible package matches were found.", results: [] });
-      } else if ("results" in outcome) {
+        setState({ message: outcome.message, error: true });
+      } else if (outcome.results.length === 0) {
+        setState({ message: "No shipment matches were found. Check the number and try again.", results: [] });
+      } else {
         setState({ results: outcome.results });
       }
     } catch (error) {
       setState({
-        message: error instanceof Error ? error.message : "Package search could not be completed.",
+        message: error instanceof Error ? error.message : "Package search could not be completed. Please try again.",
+        error: true,
       });
     } finally {
       setBusy(false);
@@ -42,57 +62,89 @@ export default function TrackingPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] px-5 py-8">
-      <div className="mx-auto max-w-3xl">
-        <a href="/dashboard" className="text-sm font-bold text-[#1d4ed8]">← Dashboard</a>
-        <h1 className="mt-3 text-3xl font-black text-[#0b1f3a]">Track a package</h1>
-
-        <form onSubmit={runSearch} className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <fieldset>
-            <legend className="mb-3 text-sm font-bold text-slate-700">Search type</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setSearchType("regular")} className={`rounded-xl px-4 py-3 text-sm font-bold ${searchType === "regular" ? "bg-[#1d4ed8] text-white" : "bg-slate-100 text-slate-700"}`}>
-                Tracking number
-              </button>
-              <button type="button" onClick={() => setSearchType("repacking")} className={`rounded-xl px-4 py-3 text-sm font-bold ${searchType === "repacking" ? "bg-[#1d4ed8] text-white" : "bg-slate-100 text-slate-700"}`}>
-                Repacking phone
-              </button>
-            </div>
-          </fieldset>
-
-          <label htmlFor="tracking-query" className="mt-5 block text-sm font-bold text-slate-700">
-            {searchType === "regular" ? "Full or partial tracking number" : "Registered repacking phone number"}
-          </label>
-          <input
-            id="tracking-query"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            required
-            className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-4 text-[#0b1f3a]"
-            placeholder={searchType === "regular" ? "Enter tracking number" : "Enter repacking phone"}
-          />
-          <button type="submit" disabled={busy} className="mt-4 min-h-12 w-full rounded-xl bg-[#f59e0b] px-5 font-bold text-[#0b1f3a] disabled:opacity-60">
-            {busy ? "Searching..." : "Search"}
-          </button>
-        </form>
-
-        {state.message && <p role="status" className="mt-5 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-900">{state.message}</p>}
-
-        {state.results && state.results.length > 0 && (
-          <div className="mt-5 space-y-3" aria-live="polite">
-            {state.results.map((result) => (
-              <article key={result.id} className="rounded-2xl border border-slate-200 bg-white p-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">{result.internal_reference}</p>
-                <p className="mt-2 font-black tabular-nums text-[#0b1f3a]">{result.tracking_number}</p>
-                <div className="mt-3 flex gap-2">
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">{result.status}</span>
-                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{result.payment_status}</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+    <div className="portal-content">
+      <div className="page-intro">
+        <span className="eyebrow"><span className="eyebrow-dot" /> SHIPMENT VISIBILITY</span>
+        <h1>Track a package</h1>
+        <p>Enter the tracking number from your order or the phone number linked to a repacking request to see the latest available updates.</p>
       </div>
-    </main>
+
+      <div className="tracking-layout">
+        <section className="portal-card" aria-labelledby="search-heading">
+          <h2 id="search-heading">Find your shipment</h2>
+          <p className="card-hint">Search securely for packages linked to your account.</p>
+          <div aria-label="Search type" className="tracking-mode" role="group">
+            <button aria-pressed={searchType === "regular"} onClick={() => { setSearchType("regular"); setState({}); }} type="button">
+              Tracking number
+            </button>
+            <button aria-pressed={searchType === "repacking"} onClick={() => { setSearchType("repacking"); setState({}); }} type="button">
+              Repacking phone
+            </button>
+          </div>
+          <form className="tracking-form" onSubmit={runSearch}>
+            <label htmlFor="tracking-query">
+              {searchType === "regular" ? "Full or partial tracking number" : "Phone number on your request"}
+              <input
+                autoComplete="off"
+                id="tracking-query"
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={searchType === "regular" ? "e.g. POG-123456789" : "e.g. +233 24 123 4567"}
+                required
+                value={query}
+              />
+            </label>
+            <button className="portal-primary-button" disabled={busy} type="submit">
+              <Search size={14} /> {busy ? "Searching..." : "Search shipments"}
+            </button>
+          </form>
+          <div className="tracking-hint"><Info size={14} /><span>Your search only returns shipments connected to your account. Your full tracking number is never shared publicly.</span></div>
+        </section>
+
+        <section className="tracking-results" aria-label="Shipment search results" aria-live="polite">
+          {!state.message && !state.results && (
+            <div className="empty-state">
+              <span className="empty-icon"><PackageSearch size={20} /></span>
+              <h3>Your shipment updates, all in one place</h3>
+              <p>Search using your tracking details to see the latest milestones linked to your account.</p>
+            </div>
+          )}
+          {state.message && <p className={`search-feedback${state.error ? " search-feedback-error" : ""}`} role={state.error ? "alert" : "status"}>{state.message}</p>}
+          {state.results?.map((result) => (
+            <article className="tracking-result" key={result.id}>
+              <div className="result-top">
+                <div className="result-reference">
+                  <small>Shipment reference</small>
+                  <strong>{result.internal_reference}</strong>
+                </div>
+                <span className="status-pill status-muted">{readableStatus(result.status)}</span>
+              </div>
+              <p className="result-description">{result.description || "Package"} · {result.tracking_number}</p>
+              <div className="result-tags">
+                <span className={result.payment_status === "paid" ? "status-pill" : "status-pill status-warning"}>
+                  Payment {readableStatus(result.payment_status)}
+                </span>
+              </div>
+              {result.events.length ? (
+                <ol className="tracking-timeline" aria-label={`Tracking updates for ${result.internal_reference}`}>
+                  {result.events.map((item, index) => (
+                    <li key={`${item.occurred_at}-${index}`}>
+                      <strong>{item.title}</strong>
+                      {item.description && <p>{item.description}</p>}
+                      <time dateTime={item.occurred_at}><Clock3 size={11} /> {eventDate(item.occurred_at)}</time>
+                      {item.location && <p><MapPin size={11} /> {item.location}</p>}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="tracking-hint"><Info size={13} /><span>Updates will appear here as your shipment progresses.</span></p>
+              )}
+            </article>
+          ))}
+          {state.results?.length ? (
+            <a className="tracking-more-link" href="/dashboard/repacking">Need help with a repacking request? <ArrowRight size={13} /></a>
+          ) : null}
+        </section>
+      </div>
+    </div>
   );
 }
