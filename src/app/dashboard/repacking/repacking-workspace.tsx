@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Info, RotateCcw, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -144,7 +145,7 @@ export function RepackingWorkspace({
               <p>When you submit a repacking request, you can follow its status here.</p>
             </div>
           )}
-          <a className="request-track-link" href="/dashboard/tracking">Track a shipment <ArrowRight size={13} /></a>
+          <Link className="request-track-link" href="/dashboard/tracking">Track a shipment <ArrowRight size={13} /></Link>
         </section>
       </div>
     </div>

@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   Box,
   CircleHelp,
-  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,

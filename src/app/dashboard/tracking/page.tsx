@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Clock3, Info, MapPin, PackageSearch, Search } from "lucide-react";
 import {
@@ -141,7 +142,7 @@ export default function TrackingPage() {
             </article>
           ))}
           {state.results?.length ? (
-            <a className="tracking-more-link" href="/dashboard/repacking">Need help with a repacking request? <ArrowRight size={13} /></a>
+            <Link className="tracking-more-link" href="/dashboard/repacking">Need help with a repacking request? <ArrowRight size={13} /></Link>
           ) : null}
         </section>
       </div>

@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { RepackingWorkspace, type RepackingRequest } from "./repacking-workspace";
 import { redirect } from "next/navigation";
 
+export const instant = false;
+
 export default async function RepackingPage() {
   const supabase = await createClient();
   const {

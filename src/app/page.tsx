@@ -173,7 +173,7 @@ export default function Home() {
           <span className="brand-copy"><strong>P.O.G LOGISTICS</strong><span>Quality is our hallmark</span></span>
         </Link>
         <p>Moving what matters, closer to you.</p>
-        <div><span>© {new Date().getFullYear()} P.O.G Logistics</span><Link href="/auth">Customer sign in <ArrowRight size={14} /></Link></div>
+        <div><span>© P.O.G Logistics</span><Link href="/auth">Customer sign in <ArrowRight size={14} /></Link></div>
       </footer>
     </main>
   );

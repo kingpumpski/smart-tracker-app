@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
+export const instant = false;
+
 function readableStatus(status: string) {
   return status.replaceAll("_", " ");
 }
