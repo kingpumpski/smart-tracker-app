@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Clock3, Info, MapPin, PackageSearch, Search } from "lucide-react";
+import { ArrowRight, Camera, Clock3, Info, MapPin, PackageSearch, Search } from "lucide-react";
 import {
   searchRegularTracking,
   searchRepackingTracking,
@@ -125,6 +125,22 @@ export default function TrackingPage() {
                   Payment {readableStatus(result.payment_status)}
                 </span>
               </div>
+              {result.images.length ? (
+                <div className="package-evidence" aria-label={`Photos for ${result.internal_reference}`}>
+                  <div className="package-evidence-heading">
+                    <Camera size={13} />
+                    <strong>Warehouse evidence</strong>
+                  </div>
+                  <div className="package-photo-grid">
+                    {result.images.slice(0, 4).map((image, index) => (
+                      <a href={image} key={image} rel="noopener" target="_blank" title={`Open package photo ${index + 1}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img alt={`${result.description || "Package"} warehouse photo ${index + 1}`} src={image} />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {result.events.length ? (
                 <ol className="tracking-timeline" aria-label={`Tracking updates for ${result.internal_reference}`}>
                   {result.events.map((item, index) => (

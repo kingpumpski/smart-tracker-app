@@ -16,13 +16,14 @@ export type TrackingResult = {
   status: string;
   payment_status: string;
   created_at: string;
+  images: string[];
   events: TrackingEvent[];
 };
 
 async function completeSearch(
   supabase: ReturnType<typeof createClient>,
   normalized: Extract<ReturnType<typeof normalizeRegularTracking>, { ok: true }>,
-  items: Omit<TrackingResult, "events">[],
+  items: Omit<TrackingResult, "events" | "images">[],
   searchType: "regular" | "repacking",
 ) {
   const { data: auth, error: authError } = await supabase.auth.getUser();
@@ -30,7 +31,32 @@ async function completeSearch(
   if (!auth.user) throw new Error("Sign in to search your shipments.");
 
   const eventsByItem = new Map<string, TrackingEvent[]>();
+  const imagesByItem = new Map<string, string[]>();
   if (items.length) {
+    const { data: imageRows } = await supabase
+      .from("package_images")
+      .select("tracking_item_id, storage_path")
+      .in("tracking_item_id", items.map((item) => item.id))
+      .order("created_at", { ascending: false });
+
+    if (imageRows?.length) {
+      const paths = imageRows.map((row) => row.storage_path);
+      const { data: signedRows } = await supabase.storage
+        .from("package-evidence")
+        .createSignedUrls(paths, 3600);
+      const signedByPath = new Map(
+        (signedRows ?? []).map((row) => [row.path, row.signedUrl]),
+      );
+
+      for (const image of imageRows) {
+        const signedUrl = signedByPath.get(image.storage_path);
+        if (!signedUrl) continue;
+        const itemImages = imagesByItem.get(image.tracking_item_id) ?? [];
+        itemImages.push(signedUrl);
+        imagesByItem.set(image.tracking_item_id, itemImages);
+      }
+    }
+
     const { data: events, error: eventsError } = await supabase
       .from("tracking_events")
       .select("tracking_item_id, title, description, location, occurred_at")
@@ -62,6 +88,7 @@ async function completeSearch(
     ...normalized,
     results: items.map((item) => ({
       ...item,
+      images: imagesByItem.get(item.id) ?? [],
       events: eventsByItem.get(item.id) ?? [],
     })),
   };
